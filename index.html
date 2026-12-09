@@ -50,6 +50,14 @@ a{color:var(--ac)}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .fs{display:flex;gap:6px;flex:none}
 .fs button{padding:6px 11px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.rw{border-top:1px solid var(--bd);cursor:pointer}
+.rw:first-child{border-top:0}
+.rw .row{border-top:0}
+.chev{color:var(--mu);transition:transform .15s;font-size:.875rem}
+.rw.open .chev{transform:rotate(180deg)}
+.det{display:grid;gap:4px;padding:2px 0 12px;font-size:.875rem}
+.det div{display:flex;justify-content:space-between;gap:12px;color:var(--mu)}
+.det b{color:var(--tx)}
 </style>
 </head>
 <body>
@@ -202,6 +210,8 @@ function parse(t){
   }).filter(Boolean).filter(t=>{const k=t.dep+'-'+t.arr;if(seen[k])return false;seen[k]=1;return true}).sort((a,b)=>a.dep-b.dep);
 }
 const left=m=>{if(m<0)return'';const h=Math.floor(m/60);return h?`${h} ч ${m%60} мин`:`${m} мин`};
+const OPEN=new Set();
+$('list').onclick=e=>{const b=e.target.closest('.rw');if(!b)return;const id=b.dataset.k;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render()};
 let LK=key();
 function render(){
   if(key()!==LK&&document.activeElement!==$('ta')){grab();load()}
@@ -235,9 +245,20 @@ function render(){
     const f=parse(S.t[tk]||'')[0]||rows[0];
     $('best').innerHTML=`<div class="lbl">Няма повече влакове днес</div><div class="hero">утре ${fmt(f.dep-tot)}</div><div>за влака в <b>${fmt(f.dep)}</b> <span class="tag">(${typeOf(tm)==='we'?'уикенд/празник':'делник'})</span></div>`;
   }
-  $('list').innerHTML=rows.map(r=>`<div class="row${r.ok?'':' past'}">
-    <div><div class="dep">${fmt(r.dep)}</div><div class="tag">${r.arr!=null?'→ '+fmt(r.arr):''} ${r.note}</div></div>
-    <div class="lv">${r.ok?`от ${place} в<br><b>${fmt(r.leave)}</b>`:'<span class="late">изпуснат</span>'}</div></div>`).join('');
+  const fr=out?'Горна баня':'Даскалово',to=out?'Даскалово':'Горна баня';
+  $('list').innerHTML=rows.map(r=>{
+    const id=k+'|'+r.dep,op=OPEN.has(id);
+    return `<div class="rw${op?' open':''}" data-k="${id}" role="button" tabindex="0" aria-expanded="${op}">
+    <div class="row${r.ok?'':' past'}">
+      <div><div class="dep">${fmt(r.dep)}</div><div class="tag">${r.arr!=null?'→ '+fmt(r.arr):''} ${r.note}</div></div>
+      <div class="lv">${r.ok?`от ${place} в<br><b>${fmt(r.leave)}</b>`:'<span class="late">изпуснат</span>'}</div><span class="chev">▾</span></div>
+    ${op?`<div class="det">
+      <div>Тръгва от ${fr}<b>${fmt(r.dep)}</b></div>
+      <div>Пристига в ${to}<b>${r.arr!=null?fmt(r.arr):'—'}</b></div>
+      ${r.arr!=null&&r.arr>=r.dep?`<div>Пътуване<b>${r.arr-r.dep} мин</b></div>`:''}
+      ${r.note?`<div>Влак<b>${r.note}</b></div>`:''}
+      ${r.ok?`<div>Тръгни от ${place}<b>${fmt(r.leave)}</b></div>`:'<div class="late">Този влак вече е тръгнал</div>'}
+    </div>`:''}</div>`}).join('');
 }
 function load(){LK=key();const R=curDir();$('ta').value=S.t[LK]||'';$('walk').value=S.lead[R];$('buf').value=S.buf[R];$('cut').value=S.cut}
 function store(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
